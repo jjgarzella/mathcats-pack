@@ -1,0 +1,27 @@
+formula = "mol-mathcat-do-work"
+description = "Complete a small mathematical assignment and record its evidence on the bead."
+
+[requires]
+formula_compiler = ">=2.0.0"
+
+[[steps]]
+id = "do-work"
+title = "Do the scoped mathematical work"
+description = """
+Resolve the single assignment bead tracked by input convoy {{convoy_id}}.
+Read its scope, authorized context, dependencies, and acceptance criteria.
+Complete the assignment within that scope. Use the worker's owned worktree
+for any requested repository changes.
+
+Record the result, the evidence or checks that support it, and any unresolved
+questions on the assignment bead. Link any requested durable artifact.
+Distinguish a checked conclusion from a conjecture or an unresolved result.
+
+When the requested deliverable is ready, close the assignment and the
+claimed step with gc.outcome=pass. A documented unresolved result can
+complete the assignment when its scope allows it. For a blocked or
+incomplete deliverable, leave the assignment open with the reason and
+handoff, then close the step with gc.outcome=fail. Use gc hook current
+--id-only to identify the claimed step. Release the session after recording
+its result.
+"""

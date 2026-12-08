@@ -20,6 +20,7 @@ agents/mathcat/
   agent.toml
   prompt.template.md
 formulas/
+  mol-mathcat-do-work.toml
   mol-mathcat-work.toml
 assets/scripts/
   worktree-setup.sh
@@ -62,10 +63,13 @@ mathcat target uses the mathcat lifecycle automatically:
 gc sling <target-rig>/mathcats.mathcat <bead-id>
 ```
 
-Use an explicit formula when you need to be precise during testing:
+Use `mol-mathcat-do-work` for a small, already-scoped assignment such
+as stating invariants, checking an example, or drafting a decomposition.
+It uses one worker step and records the result, evidence, and open questions
+on the assignment bead.
 
 ```bash
-gc sling <target-rig>/mathcats.mathcat <bead-id> --on mol-mathcat-work
+gc sling <target-rig>/mathcats.mathcat <bead-id> --on mol-mathcat-do-work
 ```
 
 ## Lifecycle
@@ -87,7 +91,7 @@ vars.
 
 ## Output Contract
 
-Every mathcat deliverable carries the same eight metadata fields:
+Every `mol-mathcat-work` deliverable carries the same eight metadata fields:
 
 - `assignment`
 - `result_status`
