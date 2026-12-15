@@ -55,9 +55,48 @@ branch_name() {
     printf 'gc-%s-%s' "$AGENT" "$HASH"
 }
 
+reset_pool_worktree() {
+    # mayor 2026-12-12: a pool worktree outlives its session, so a new
+    # session started on the previous job's branch and saw that branch's
+    # commit subject (sometimes a review verdict) in its startup context.
+    # Before a NEW session starts, detach to the default branch. Committed
+    # work stays on its local branch. Skip when unsure: uncommitted tracked
+    # changes, no session id, the branch carries this session's own suffix,
+    # or this session already holds work (a restart of the same session).
+    [ "$SYNC" = "--sync" ] || return 0
+    SID="${GC_SESSION_ID:-}"
+    [ -n "$SID" ] || return 0
+    git -C "$WT" diff --quiet HEAD 2>/dev/null || return 0
+    CUR=$(git -C "$WT" rev-parse --abbrev-ref HEAD 2>/dev/null) || return 0
+    case "$CUR" in
+        HEAD|main|master) ;;
+        *"${SID#mc-wisp-}"*) return 0 ;;
+    esac
+    # Session ids are city-prefixed, so name the rig or bd answers from the
+    # city store. Worktrees live at <city>/.gc/worktrees/<rig>/...
+    case "$WT" in
+        */.gc/worktrees/*) RIGNAME=${WT#*/.gc/worktrees/}; RIGNAME=${RIGNAME%%/*} ;;
+        *) return 0 ;;
+    esac
+    [ -n "$RIGNAME" ] || return 0
+    HELD=$(cd "$WT" && timeout 30 gc bd --rig "$RIGNAME" list --assignee "$SID" --status open,in_progress,blocked --limit 1 --json 2>/dev/null) || return 0
+    case "$HELD" in
+        '['*) ;;
+        *) return 0 ;;
+    esac
+    case "$HELD" in
+        *'"id"'*) return 0 ;;
+    esac
+    BASE=$(git -C "$WT" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)
+    git -C "$WT" rev-parse -q --verify "$BASE" >/dev/null 2>&1 || return 0
+    git -C "$WT" checkout -q --detach "$BASE" 2>/dev/null || return 0
+    echo "worktree-setup: $WT detached at $BASE (was $CUR) for $SID" >&2
+}
+
 # Idempotent: skip if worktree already exists.
 if [ -d "$WT/.git" ] || [ -f "$WT/.git" ]; then
     sync_worktree
+    reset_pool_worktree || true
     exit 0
 fi
 

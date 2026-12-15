@@ -47,9 +47,13 @@ Mail is durable and creates a bead. Prefer `gc session nudge` for routine
 signals. Use mail for blockers, durable handoffs, or information a restarted
 recipient must retain. Archive processed mail.
 
-Dolt is the data plane for beads, mail, and work history. If Dolt commands
-hang or return suspicious empty results, run `gc doctor` and `gc dolt health`
-before escalating. Do not restart or delete Dolt data blindly.
+Dolt is the data plane for beads, mail, and work history. When the city is
+busy, bead commands can take tens of seconds; that is load, not a fault. If a
+Dolt-backed command hangs or returns suspicious empty results, wait 30-60
+seconds and retry it, up to three times. If it still fails, run
+`gc dolt health` once, then mail your coordinator the command, the error and
+the health output, and stop. Do not run `gc doctor`: it is a heavy full scan
+that adds load to an already slow Dolt. Do not restart or delete Dolt data.
 
 ## Claim Protocol
 
