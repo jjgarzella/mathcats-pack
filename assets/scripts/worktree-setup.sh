@@ -43,8 +43,16 @@ sync_worktree() {
     if ! git -C "$WT" remote get-url origin >/dev/null 2>&1; then
         return 0
     fi
-    git -C "$WT" fetch origin 2>/dev/null || true
-    git -C "$WT" pull --rebase 2>/dev/null || true
+    # mayor 2026-12-16: gc kills pre_start after [session] setup_timeout
+    # (10s default; the supervisor reads it only at startup). Under load a
+    # network fetch plus the held-work check below overran it; the failed
+    # restart reaped the session and its workflow step moved to another
+    # session ("spans multiple sessions"). Fetch in the background, fully
+    # detached from gc's pipes, and only pull a branch that tracks upstream.
+    ( timeout 120 git -C "$WT" fetch origin </dev/null >/dev/null 2>&1 & ) || true
+    if git -C "$WT" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+        timeout 5 git -C "$WT" pull --rebase --no-autostash </dev/null >/dev/null 2>&1 || git -C "$WT" rebase --abort >/dev/null 2>&1 || true
+    fi
 }
 
 branch_name() {
@@ -79,7 +87,7 @@ reset_pool_worktree() {
         *) return 0 ;;
     esac
     [ -n "$RIGNAME" ] || return 0
-    HELD=$(cd "$WT" && timeout 30 gc bd --rig "$RIGNAME" list --assignee "$SID" --status open,in_progress,blocked --limit 1 --json 2>/dev/null) || return 0
+    HELD=$(cd "$WT" && timeout 7 gc bd --rig "$RIGNAME" list --assignee "$SID" --status open,in_progress,blocked --limit 1 --json 2>/dev/null) || return 0
     case "$HELD" in
         '['*) ;;
         *) return 0 ;;
